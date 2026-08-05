@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Injectable } from "@nestjs/common";
 import UserRepository from 'src/DB/repositories/user.repository';
-import { ConfirmEmailDto, CreateUserDto, ResendOtpDto, SignInDto } from "./dto/createUser.dto";
+import { ConfirmEmailDto, CreateUserDto, ForgotPasswordDto, ResendOtpDto, ResetPasswordDto, SignInDto, UpdatePasswordDto } from "./dto/createUser.dto";
 import { Compare, Hash } from "src/common/utils/security/hash.security";
 import { encrypt } from "src/common/utils/security/encrypt.security";
 import { generateOtp, sendEmail } from "src/common/utils/email/send-email";
@@ -12,6 +12,7 @@ import { randomUUID } from "crypto";
 import { RoleEnum } from "src/common/enum/user.enum";
 import TokenService from "src/common/services/token.service";
 import { S3Service } from "src/common/services/s3.service";
+import { HUserDocument } from "src/DB/models/user.model";
 
 @Injectable()
 export class UserService {
@@ -183,146 +184,83 @@ export class UserService {
     }
 
 
-    // signUpWithGmail = async (req: Request, res: Response, next: NextFunction) => {
-    //     try {
-    //         const { idToken } = req.body;
-    //         console.log({ idToken });
-    //         const client = new OAuth2Client();
-    //         const ticket = await client.verifyIdToken({
-    //             idToken,
-    //             audience: CLIENT_ID!,
-    //         });
-    //         const payload = ticket.getPayload();
-    //         console.log(payload);
-    //         if (!payload) {
-    //             throw new appError("invalid google token", 401);
-    //         }
-    //         const { email, given_name, family_name, email_verified } = payload as TokenPayload;
+    async forgotPassword  (body:ForgotPasswordDto) {
+        try {
+            const { email } = body;
 
-    //         if (!email) {
-    //             throw new appError("email not found in google payload", 400);
-    //         }
-    //         let user = await this._userRepo.findOne({ filter: { email } });
+            const user = await this.userRepository.findOne({ filter: { email } });
+            if (!user) {
+                throw new Error("user not found..🤷", { cause: 400 })
+            }
 
-    //         if (!user) {
-    //             //register
-    //             user = await this._userRepo.create({
-    //                 email,
-    //                 firstName: given_name,
-    //                 lastName: family_name,
-    //                 confirmed: email_verified,
-    //                 provider: ProviderEnum.google
-    //             } as Partial<IUser>);
-    //         }
-    //         //login
-    //         if (user.provider !== ProviderEnum.google) {
-    //             throw new Error("provider is not google", { cause: 400 })
-    //         }
-    //         const access_token = this._tokenService.generateToken({
-    //             payload: { id: user._id, email: user.email, role: user.role },
-    //             secret_key: user.role === RoleEnum.user ? SECRET_KEY_USER! : SECRET_KEY_ADMIN!,
-    //             options: {
-    //                 expiresIn: "1d",
-    //             }
-    //         });
-    //         successResponse({ res, message: "user logged in successfully..👌", data: { access_token } })
-    //     } catch (error: any) {
-    //         throw new appError(error.message, error.cause)
-    //     }
-    // }
+            const passwordOtp = await generateOtp();
+
+            await sendEmail({
+                to: email,
+                subject: "forgot password otp!",
+                html: `<h1> your otp is ${passwordOtp}</h1>`,
+                attachments: []
+            })
+
+            await this._redisService.set({
+                key: this._redisService.password_otp_key(email),
+                value: Hash({ plainText: `${passwordOtp}` }),
+                ttl: 60 * 60
+            })
+
+           return {  message: "otp sent to email successfully..👌" }
+        } catch (error: any) {
+            throw new BadRequestException(error.message)
+        }
+    }
 
 
-    // forgetPassword = async (req: Request, res: Response, next: NextFunction) => {
-    //     try {
-    //         const { email }: IForgetPasswordType = req.body;
+   async resetPassword (body:ResetPasswordDto) {
+        try {
+            const { email, otp, password } = body;
 
-    //         const user = await this._userRepo.findOne({ filter: { email } });
-    //         if (!user) {
-    //             throw new Error("user not found..🤷", { cause: 400 })
-    //         }
+            const user = await this.userRepository.findOne({ filter: { email } });
+            if (!user) {
+                throw new Error("user not found..🤷", { cause: 400 })
+            }
 
-    //         const passwordOtp = await generateOtp();
+            const otp_password = await this._redisService.get(this._redisService.password_otp_key(email));
+            if (!otp_password) {
+                throw new Error("otp expired..", { cause: 400 })
+            }
 
-    //         await sendEmail({
-    //             to: email,
-    //             subject: "forgot password otp!",
-    //             html: `<h1> your otp is ${passwordOtp}</h1>`,
-    //             attachments: []
-    //         })
+            if (!Compare({ plainText: String(otp), cipherText: String(otp_password) })) {
+                throw new Error("wrong otp..", { cause: 400 })
+            }
 
-    //         await this._redisService.set({
-    //             key: this._redisService.password_otp_key(email),
-    //             value: Hash({ plainText: `${passwordOtp}` }),
-    //             ttl: 60 * 60
-    //         })
+            const hash = Hash({ plainText: password });
 
-    //         successResponse({ res, message: "otp sent to email successfully..👌" })
-    //     } catch (error: any) {
-    //         throw new appError(error.message, error.cause)
-    //     }
-    // }
+            user.password = hash;
 
-    // resetPassword = async (req: Request, res: Response, next: NextFunction) => {
-    //     try {
-    //         const { email, otp, password }: IResetPasswordType = req.body;
+            await user.save();
 
-    //         const user = await this._userRepo.findOne({ filter: { email } });
-    //         if (!user) {
-    //             throw new Error("user not found..🤷", { cause: 400 })
-    //         }
+            await this._redisService.del(this._redisService.password_otp_key(email));
+            return {message:"password reset successfully..👌"}
+        } catch (error: any) {
+            throw new BadRequestException(error.message)
+        }
+    }
 
-    //         const otp_password = await this._redisService.get(this._redisService.password_otp_key(email));
-    //         if (!otp_password) {
-    //             throw new Error("otp expired..", { cause: 400 })
-    //         }
+    async updatePassword (user: HUserDocument,body:UpdatePasswordDto) {
+        let { oldPassword, newPassword, confirmPassword } =body;
+        if (!user) {
+            throw new BadRequestException("unauthorized");
+        }
+        if (!Compare({ plainText: oldPassword, cipherText: user.password })) {
+            throw new Error("wrong old password..", { cause: 400 })
+        }
 
-    //         if (!Compare({ plainText: String(otp), cipherText: String(otp_password) })) {
-    //             throw new Error("wrong otp..", { cause: 400 })
-    //         }
+        const hash = Hash({ plainText: newPassword });
 
-    //         const hash = Hash({ plainText: password });
+        user.password = hash;
+        await user.save();
 
-    //         user.password = hash;
+        return{message:"password updated successfully..👌"}
+    }
 
-    //         await user.save();
-
-    //         await this._redisService.del(this._redisService.password_otp_key(email));
-    //         successResponse({ res })
-    //     } catch (error: any) {
-    //         throw new appError(error.message, error.cause)
-    //     }
-    // }
-
-    // updatePassword = async (req: Request, res: Response, next: NextFunction) => {
-    //     let { oldPassword, newPassword, confirmPassword }: IChangePasswordType = req.body;
-    //     if (!req.user) {
-    //         throw new appError("unauthorized", 401);
-    //     }
-    //     if (!Compare({ plainText: oldPassword, cipherText: req.user.password })) {
-    //         throw new Error("wrong old password..", { cause: 400 })
-    //     }
-
-    //     const hash = Hash({ plainText: newPassword });
-
-    //     req.user.password = hash;
-    //     req.user.changeCredentials = new Date();
-    //     await req.user.save();
-
-    //     successResponse({ res })
-    // }
-
-    // getProfile = async (req: Request, res: Response, next: NextFunction) => {
-    //     const user=await this._userRepo.findOne({
-    //         filter:{_id:req.user?._id as Types.ObjectId},
-    //         options:{
-    //             populate:[
-    //                 {
-    //                     path:"friends"
-    //                 }
-    //             ]
-    //         }
-    //     })
-    //     successResponse({ res, status: 200, message: "user fetched successfully..👌", data: {user} })
-
-    // }
 }

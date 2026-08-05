@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Post, SetMetadata, UploadedFile, UploadedFiles, UseGuards, UseInterceptors, UsePipes, ValidationPipe } from "@nestjs/common";
 import { UserService } from "./user.service";
-import { ConfirmEmailDto, CreateUserDto, ResendOtpDto, SignInDto } from "./dto/createUser.dto";
+import { ConfirmEmailDto, CreateUserDto, ForgotPasswordDto, ResendOtpDto, ResetPasswordDto, SignInDto, UpdatePasswordDto } from "./dto/createUser.dto";
 import { AuthenticationGuard } from "src/common/guards/authentication.guard";
 import { AccessRoles, Auth, TokenType } from "src/common/decorator/auth.decorator";
 import { AuthorizationGuard } from "src/common/guards/authorization.guard";
@@ -43,6 +43,28 @@ export class UsersController {
         return this.userService.confirmEmail(body);
     }
 
+    @Post("forgotPassword")
+    forgotPassword(@Body() body: ForgotPasswordDto) {
+        return this.userService.forgotPassword(body);
+    }
+
+    @Post("resetPassword")
+    resetPassword(@Body() body: ResetPasswordDto) {
+        return this.userService.resetPassword(body);
+    }
+
+    @Post("updatePassword")
+    @Auth({
+        token_type: tokenEnum.access_token,
+        access_roles: [RoleEnum.user],
+    })
+    updatePassword(
+        @User() user: HUserDocument,
+        @Body() body: UpdatePasswordDto,
+    ) {
+        return this.userService.updatePassword(user, body);
+    }
+
     @Get("/profile")
     @Auth({ token_type: tokenEnum.access_token, access_roles: [RoleEnum.user] })
     getProfile(@User() user: HUserDocument) {
@@ -55,8 +77,9 @@ export class UsersController {
         return this.userService.uploadProfileImage(file)
     }
 
+
     //******************************************************************************************* */
-    
+
     @Post("/upload")
     @UseInterceptors(FileInterceptor("attachment", multer_cloud({ store_type: Store_Enum.disk })))
     uploadFile(@UploadedFile() file: Express.Multer.File[]) {

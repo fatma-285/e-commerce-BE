@@ -13,7 +13,7 @@ export class MatchKey implements ValidatorConstraintInterface {
     }
 }
 
-export function IsMatch(constraints:string[],ValidationOptions?:ValidationOptions) {
+export function IsMatch(constraints: string[], ValidationOptions?: ValidationOptions) {
     return function (object: object, propertyName: string) {
         registerDecorator({
             target: object.constructor,
@@ -22,7 +22,7 @@ export function IsMatch(constraints:string[],ValidationOptions?:ValidationOption
             constraints,
             validator: MatchKey,
         })
-        
+
     }
 
 }
@@ -45,7 +45,7 @@ export class CreateUserDto {
     @IsInt()
     age: number;
 
-    @ValidateIf((data:CreateUserDto)=>{ //high priority
+    @ValidateIf((data: CreateUserDto) => { //high priority
         return Boolean(data.password)
     })
     @IsMatch(["password"])
@@ -53,11 +53,11 @@ export class CreateUserDto {
 
     @IsOptional()
     @IsString()
-    phone:string
-    
+    phone: string
+
     @IsOptional()
     @IsString()
-    gender:GenderEnum
+    gender: GenderEnum
 }
 
 export class SignInDto {
@@ -76,14 +76,48 @@ export class ResendOtpDto {
     email: string;
 }
 
+export class ForgotPasswordDto {
+    @IsNotEmpty()
+    @IsEmail()
+    email: string;
+}
+
 export class ConfirmEmailDto {
     @IsNotEmpty()
     @IsEmail()
     email: string;
-    
+
     @IsNotEmpty()
     @IsString()
     otp: string;
+}
+export class ResetPasswordDto {
+    @IsNotEmpty()
+    @IsEmail()
+    email: string;
+
+    @IsNotEmpty()
+    @IsString()
+    otp: string;
+
+    @IsNotEmpty()
+    @IsStrongPassword()
+    password: string;
+
+}
+
+export class UpdatePasswordDto {
+    @IsNotEmpty()
+    @IsStrongPassword()
+    oldPassword: string;
+
+    @IsNotEmpty()
+    @IsStrongPassword()
+    newPassword: string;
+
+    @IsNotEmpty()
+    @IsStrongPassword()
+    confirmPassword: string;
 }
 
 // export const createUserSchema=z.strictObject({
