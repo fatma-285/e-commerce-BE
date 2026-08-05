@@ -11,6 +11,7 @@ import RedisService from "src/common/services/redis.service";
 import { randomUUID } from "crypto";
 import { RoleEnum } from "src/common/enum/user.enum";
 import TokenService from "src/common/services/token.service";
+import { S3Service } from "src/common/services/s3.service";
 
 @Injectable()
 export class UserService {
@@ -18,6 +19,7 @@ export class UserService {
         private readonly userRepository: UserRepository,
         private readonly _redisService: RedisService,
         private readonly _tokenService: TokenService,
+        private readonly _s3Service: S3Service,
     ) { }
 
     async getUsers() {
@@ -170,6 +172,14 @@ export class UserService {
         } catch (error: any) {
             throw new BadRequestException(error.message)
         }
+    }
+
+    async uploadProfileImage(file:Express.Multer.File){
+
+        return this._s3Service.uploadFile({
+            file,
+            path:"users/profile-image",
+        })
     }
 
 
