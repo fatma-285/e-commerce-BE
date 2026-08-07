@@ -2,7 +2,7 @@ import type { Model } from "mongoose";
 import BaseRepository from "./BaseRepository.js";
 import { User } from "../models/user.model.js";
 import { InjectModel } from "@nestjs/mongoose";
-import { Injectable } from "@nestjs/common";
+import { ConflictException, Injectable } from "@nestjs/common";
 
 @Injectable()
 class UserRepository extends BaseRepository<User> {
@@ -13,7 +13,7 @@ class UserRepository extends BaseRepository<User> {
     async userExist(email: string) {
         const user = await this.findOne({filter: { email }} )
         if (user) {
-            // throw new appError("email already exists", 409)
+            throw new ConflictException("email already exists")
         }
         return user
     }

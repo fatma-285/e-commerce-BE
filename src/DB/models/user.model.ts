@@ -1,8 +1,9 @@
 import { MongooseModule, Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
-import { HydratedDocument } from "mongoose";
+import { HydratedDocument, Types } from "mongoose";
 import { GenderEnum, RoleEnum } from "src/common/enum/user.enum";
 import { encrypt } from "src/common/utils/security/encrypt.security";
 import { Hash } from "src/common/utils/security/hash.security";
+import { Product } from "./product.model";
 @Schema({
     timestamps: true,
     strictQuery: true,
@@ -82,6 +83,13 @@ export class User {
     })
     gender?: GenderEnum;
 
+      @Prop({
+        type:[{
+            type:Types.ObjectId,
+            ref:Product.name
+        }]
+    })
+    wishList:Types.ObjectId[]
 }
 
 export const UserSchema = SchemaFactory.createForClass(User)

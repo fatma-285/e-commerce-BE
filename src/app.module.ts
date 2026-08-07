@@ -7,6 +7,12 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { Connection } from 'mongoose';
 import { ConfigModule } from '@nestjs/config';
 import { RedisModule } from './common/redis/redis.module';
+import { BrandModule } from './modules/brand/brand.module';
+import { CategoryModule } from './modules/category/category.module';
+import { ProductModule } from './modules/product/product.module';
+import { CartModule } from './modules/cart/cart.module';
+import { CouponModel } from './DB/models/coupon.model';
+import { OrderModule } from './modules/order/order.module';
 
 @Module({
   imports: [
@@ -25,7 +31,13 @@ import { RedisModule } from './common/redis/redis.module';
         return connection;
       }
     }),
-    UserModule
+    UserModule,
+    BrandModule,
+    CategoryModule,
+    ProductModule,
+    CartModule,
+    CouponModel,
+    OrderModule
   ],
   controllers: [AppController],
   providers: [AppService],

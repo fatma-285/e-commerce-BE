@@ -16,7 +16,6 @@ export class AuthenticationGuard implements CanActivate {
     async canActivate(context: ExecutionContext,): Promise<boolean> {
 
         const tokenType = this.reflector.get(token_type_key, context.getHandler());
-        console.log({tokenType});
         
         let req: any
         let authorization: string = "";

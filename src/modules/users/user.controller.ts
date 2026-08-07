@@ -1,6 +1,6 @@
-import { Body, Controller, Get, Post, SetMetadata, UploadedFile, UploadedFiles, UseGuards, UseInterceptors, UsePipes, ValidationPipe } from "@nestjs/common";
+import { Body, Controller, Get, Patch, Post, SetMetadata, UploadedFile, UploadedFiles, UseGuards, UseInterceptors, UsePipes, ValidationPipe } from "@nestjs/common";
 import { UserService } from "./user.service";
-import { ConfirmEmailDto, CreateUserDto, ForgotPasswordDto, ResendOtpDto, ResetPasswordDto, SignInDto, UpdatePasswordDto } from "./dto/createUser.dto";
+import { ConfirmEmailDto, CreateUserDto, ForgotPasswordDto, ResendOtpDto, ResetPasswordDto, SignInDto, UpdatePasswordDto } from "./dto/user.dto";
 import { AuthenticationGuard } from "src/common/guards/authentication.guard";
 import { AccessRoles, Auth, TokenType } from "src/common/decorator/auth.decorator";
 import { AuthorizationGuard } from "src/common/guards/authorization.guard";
@@ -53,7 +53,7 @@ export class UsersController {
         return this.userService.resetPassword(body);
     }
 
-    @Post("updatePassword")
+    @Patch("updatePassword")
     @Auth({
         token_type: tokenEnum.access_token,
         access_roles: [RoleEnum.user],

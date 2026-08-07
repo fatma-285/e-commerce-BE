@@ -6,7 +6,10 @@ import z from "zod";
 @ValidatorConstraint({ name: "matchKey", async: false })
 export class MatchKey implements ValidatorConstraintInterface {
     validate(value: string, args: ValidationArguments) {
-        return args.value === args.object[args.constraints[0]];
+        if (args.value !== args.object[args.constraints[0]]) {
+            return false
+        }
+        return true
     }
     defaultMessage(args: ValidationArguments) {
         return `${args.property} do not match password`;
@@ -76,25 +79,16 @@ export class ResendOtpDto {
     email: string;
 }
 
-export class ForgotPasswordDto {
-    @IsNotEmpty()
-    @IsEmail()
-    email: string;
+export class ForgotPasswordDto extends ResendOtpDto {
 }
 
-export class ConfirmEmailDto {
-    @IsNotEmpty()
-    @IsEmail()
-    email: string;
+export class ConfirmEmailDto extends ResendOtpDto {
 
     @IsNotEmpty()
     @IsString()
     otp: string;
 }
-export class ResetPasswordDto {
-    @IsNotEmpty()
-    @IsEmail()
-    email: string;
+export class ResetPasswordDto extends ResendOtpDto {
 
     @IsNotEmpty()
     @IsString()

@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Injectable } from "@nestjs/common";
 import UserRepository from 'src/DB/repositories/user.repository';
-import { ConfirmEmailDto, CreateUserDto, ForgotPasswordDto, ResendOtpDto, ResetPasswordDto, SignInDto, UpdatePasswordDto } from "./dto/createUser.dto";
+import { ConfirmEmailDto, CreateUserDto, ForgotPasswordDto, ResendOtpDto, ResetPasswordDto, SignInDto, UpdatePasswordDto } from "./dto/user.dto";
 import { Compare, Hash } from "src/common/utils/security/hash.security";
 import { encrypt } from "src/common/utils/security/encrypt.security";
 import { generateOtp, sendEmail } from "src/common/utils/email/send-email";
@@ -105,10 +105,10 @@ export class UserService {
             if (!email || !otp) {
                 throw new BadRequestException("all fields are required..")
             }
-            
+
             const otpValue = await this._redisService.get(this._redisService.otp_key({ email, subject: emailEnum.confirmEmail }))
-            console.log({otpValue});
-            
+            console.log({ otpValue });
+
             if (!otpValue) {
                 throw new BadRequestException("otp expired..")
             }
@@ -136,7 +136,7 @@ export class UserService {
             throw new BadRequestException(`otp sent recently, wait for ${ttlSent} seconds`)
         }
 
-        const maxOtp = Number(await this._redisService.get(this._redisService.max_otp_key(email)))||0
+        const maxOtp = Number(await this._redisService.get(this._redisService.max_otp_key(email))) || 0
         if (maxOtp >= 3) {
             await this._redisService.set({ key: this._redisService.block_otp_key(email), value: "1", ttl: 60 })
             throw new Error("otp limit exceeded..", { cause: 400 })
@@ -149,7 +149,7 @@ export class UserService {
             html: emailTemplete(otp.toString(), fullName),
         })
         await this._redisService.set({ key: this._redisService.otp_key({ email }), value: Hash({ plainText: `${otp}` }), ttl: 60 * 2 })
-        await this._redisService.incr(this._redisService.max_otp_key(email),60*2)
+        await this._redisService.incr(this._redisService.max_otp_key(email), 60 * 2)
     }
 
     async resendOtp(body: ResendOtpDto) {
@@ -175,16 +175,16 @@ export class UserService {
         }
     }
 
-    async uploadProfileImage(file:Express.Multer.File){
+    async uploadProfileImage(file: Express.Multer.File) {
 
         return this._s3Service.uploadFile({
             file,
-            path:"users/profile-image",
+            path: "users/profile-image",
         })
     }
 
 
-    async forgotPassword  (body:ForgotPasswordDto) {
+    async forgotPassword(body: ForgotPasswordDto) {
         try {
             const { email } = body;
 
@@ -208,14 +208,14 @@ export class UserService {
                 ttl: 60 * 60
             })
 
-           return {  message: "otp sent to email successfully..👌" }
+            return { message: "otp sent to email successfully..👌" }
         } catch (error: any) {
             throw new BadRequestException(error.message)
         }
     }
 
 
-   async resetPassword (body:ResetPasswordDto) {
+    async resetPassword(body: ResetPasswordDto) {
         try {
             const { email, otp, password } = body;
 
@@ -240,14 +240,14 @@ export class UserService {
             await user.save();
 
             await this._redisService.del(this._redisService.password_otp_key(email));
-            return {message:"password reset successfully..👌"}
+            return { message: "password reset successfully..👌" }
         } catch (error: any) {
             throw new BadRequestException(error.message)
         }
     }
 
-    async updatePassword (user: HUserDocument,body:UpdatePasswordDto) {
-        let { oldPassword, newPassword, confirmPassword } =body;
+    async updatePassword(user: HUserDocument, body: UpdatePasswordDto) {
+        let { oldPassword, newPassword, confirmPassword } = body;
         if (!user) {
             throw new BadRequestException("unauthorized");
         }
@@ -260,7 +260,7 @@ export class UserService {
         user.password = hash;
         await user.save();
 
-        return{message:"password updated successfully..👌"}
+        return { message: "password updated successfully..👌" }
     }
 
 }

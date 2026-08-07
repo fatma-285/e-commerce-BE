@@ -96,10 +96,10 @@ abstract class BaseRepository<TDocument> {
         search?: QueryFilter<T>
     }) {
         page = +page! || 1
-        limit = +limit! || 1
+        limit = +limit! || 5
 
         if (page < 1) page = 1
-        if (limit < 1) limit = 1
+        if (limit < 1) limit = 5
 
         const skip = (page - 1) * limit
 
